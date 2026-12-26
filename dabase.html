@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Database — Demo</title>
+<meta name="color-scheme" content="dark light"><script>try{var t=localStorage.getItem("aidb_theme")||"dark";document.documentElement.dataset.theme=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{color-scheme:dark;--onac:#08140E;--bg:#111312;--side:#151716;--p1:#181B19;--p2:#1D211F;--bd:#2B302D;--t1:#E8ECE9;--t2:#9BA49E;--t3:#717B74;--ac:#3ECF8E;--warn:#C9A253;--err:#C96B6B;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light;--onac:#fff;--bg:#F5F7F6;--side:#fff;--p1:#fff;--p2:#EEF2EF;--bd:#DCE3DE;--t1:#17211B;--t2:#526158;--t3:#7A867E;--ac:#16865B;--warn:#8A6A1F;--err:#B03A3A}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t1);font:13px/1.45 'IBM Plex Sans',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.lucide{width:15px;height:15px;flex:none}
+button{background:var(--p2);border:1px solid var(--bd);border-radius:3px;padding:5px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--t3)}button.pri{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:500}
+button.ghost{background:none;border-color:transparent;color:var(--t2)}button.ghost:hover{color:var(--t1);background:var(--p2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:6px 8px;width:100%}
+textarea{resize:vertical;min-height:70px}
+#top{height:46px;background:var(--side);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:0 10px;flex:none}
+.logo{font-weight:600;display:flex;align-items:center;gap:7px;margin-right:6px;white-space:nowrap}.logo i{color:var(--ac)}
+.sel{width:auto;padding:4px 6px}.spacer{flex:1}
+#search{max-width:240px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--t2);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--t3)}.dot.ok{background:var(--ac)}.dot.bad{background:var(--err)}
+.env{border:1px solid var(--bd);padding:2px 7px;border-radius:3px;font-size:12px}.env.Production{color:var(--err)}.env.Staging{color:var(--warn)}.env.Development{color:var(--ac)}.env{border-color:color-mix(in srgb,currentColor 45%,transparent)}
+#app{flex:1;display:flex;min-height:0}
+#side{width:236px;background:var(--side);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex:none;transition:width .15s}
+#side nav{flex:1;overflow:auto;padding:6px}
+.grp>.gh{width:100%;background:none;border:0;color:var(--t3);font-size:12px;font-weight:500;padding:8px 8px 4px;justify-content:space-between}
+.grp.closed .items{display:none}
+.nv{width:100%;background:none;border:0;border-radius:3px;color:var(--t2);padding:5px 8px;text-align:left}
+.nv:hover{background:var(--p2);color:var(--t1)}.nv.on{background:var(--p2);color:var(--ac)}
+#side.mini{width:50px}#side.mini .lbl,#side.mini .gh,#side.mini .foot .meta{display:none}
+.foot{border-top:1px solid var(--bd);padding:10px;display:flex;gap:8px;align-items:center}
+.av{width:28px;height:28px;border-radius:3px;background:var(--p2);border:1px solid var(--bd);display:grid;place-items:center;font-weight:600;flex:none}
+.meta small{display:block;color:var(--t3);font-size:11px}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+#head{padding:14px 18px 0;border-bottom:1px solid var(--bd)}
+#head h1{font-size:16px;margin:0 0 2px;font-weight:600}#head p{margin:0 0 10px;color:var(--t2)}
+.tabs{display:flex;gap:2px;overflow:auto}.tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--t2);padding:6px 10px;white-space:nowrap}.tab.on{color:var(--t1);border-color:var(--ac)}
+#body{flex:1;overflow:auto;padding:16px 18px}
+#ctx{position:relative;width:260px;background:var(--side);border-left:1px solid var(--bd);padding:12px;overflow:auto;flex:none}#ctx.hide{display:none}
+.panel{background:var(--p1);border:1px solid var(--bd);border-radius:3px;padding:12px;margin-bottom:12px}
+.panel h3{font-size:12px;color:var(--t2);font-weight:500;margin:0 0 8px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat b{display:block;font-size:20px;font-weight:500}.stat span{color:var(--t3);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:12.5px}th{color:var(--t3);font-weight:500}
+.tw{overflow-x:auto}
+.empty{border:1px dashed var(--bd);border-radius:3px;padding:26px;text-align:center;color:var(--t2)}.empty b{color:var(--t1);display:block;margin-bottom:4px}
+.empty code,.mono,pre,code{font-family:var(--mono);font-size:12px}.empty code{color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.f{margin-bottom:10px}.f label{display:block;color:var(--t2);font-size:12px;margin-bottom:3px}
+.badge{font-size:11px;padding:1px 6px;border:1px solid var(--bd);border-radius:3px;color:var(--t2)}.badge.ok{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
+.chip{cursor:pointer}.chip.sel{border-color:var(--ac);color:var(--ac)}.chip.dis{opacity:.5;cursor:not-allowed}
+#msgs{max-width:780px;margin:0 auto}.m{padding:10px 0}.m .who{color:var(--t3);font-size:12px;margin-bottom:3px}.m.u .tx{background:var(--p2);border:1px solid var(--bd);padding:8px 10px;border-radius:3px;display:inline-block;white-space:pre-wrap}
+.m.a .tx{white-space:pre-wrap}.m .acts{margin-top:6px;display:flex;gap:4px}
+.composer{max-width:780px;margin:0 auto;background:var(--p1);border:1px solid var(--bd);border-radius:4px;padding:8px}
+.composer textarea{border:0;min-height:48px;background:none}.composer .row{justify-content:space-between}
+.chatwrap{display:grid;grid-template-columns:200px 1fr;gap:14px;height:100%}.hist{border-right:1px solid var(--bd);padding-right:10px;overflow:auto}
+.hist button{width:100%;justify-content:flex-start;margin-bottom:4px}
+.ed{font-family:var(--mono);font-size:12.5px;min-height:170px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:3px;overflow:hidden}.seg label{padding:3px 9px;cursor:pointer;color:var(--t2);border-right:1px solid var(--bd)}.seg label:last-child{border:0}.seg input{display:none}.seg input:checked+span{color:var(--ac)}
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:60}.toast{background:var(--p2);border:1px solid var(--bd);border-left:3px solid var(--ac);padding:8px 12px;border-radius:3px;max-width:340px}.toast.err{border-left-color:var(--err)}
+#rz{position:absolute;left:-3px;top:0;bottom:0;width:6px;cursor:col-resize}#rz:hover{background:var(--ac)}#att:empty{display:none}#att{margin-bottom:6px}.badge.row{display:inline-flex;gap:6px;align-items:center}
+#pal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-start;justify-content:center;padding-top:14vh;z-index:50}#pal.open{display:flex}
+#pal .box{width:min(480px,92vw);background:var(--p1);border:1px solid var(--bd);border-radius:4px;padding:8px}#pal .res{max-height:300px;overflow:auto;margin-top:6px}
+#menu{display:none}
+@media(max-width:860px){#side{position:fixed;z-index:40;top:46px;bottom:0;left:-250px;transition:left .15s}#side.show{left:0}#menu{display:inline-flex}#ctx{display:none}#search,.hideM{display:none}.chatwrap{grid-template-columns:1fr}.hist{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header id="top">
+ <button class="ghost" id="menu" aria-label="Menu"><i data-lucide="menu"></i></button>
+ <div class="logo"><i data-lucide="database-zap"></i>AI Database</div>
+ <select class="sel hideM" id="ws" aria-label="Workspace"><option value="">Loading…</option></select>
+ <select class="sel hideM" id="proj" aria-label="Project"><option value="">Loading…</option></select>
+ <select class="sel" id="envsel" aria-label="Environment"><option>Development</option><option>Staging</option><option>Production</option></select>
+ <span class="spacer"></span>
+ <span class="pill" id="conn"><span class="dot"></span><span>Checking</span></span>
+ <input id="search" placeholder="Search…  Ctrl K" readonly>
+ <button class="ghost" data-go="monitoring" title="Notifications"><i data-lucide="bell"></i></button>
+ <button class="ghost" title="Documentation" onclick="toast('Documentation link is not configured yet.','err')"><i data-lucide="circle-help"></i></button>
+ <button class="ghost" id="themebtn" title="Theme"><i data-lucide="moon"></i></button>
+ <button class="ghost" id="ctxbtn" title="Toggle context panel (Ctrl .)"><i data-lucide="panel-right"></i></button>
+ <button class="ghost" data-go="settings" title="Account and settings"><i data-lucide="circle-user"></i></button>
+</header>
+<div id="app">
+ <aside id="side"><nav id="nav"></nav>
+  <div class="foot"><div class="av">SC</div><div class="meta"><div>Sarah Chen</div><small>Acme Corp · Team plan</small></div><button class="ghost" id="min" title="Collapse sidebar" style="margin-left:auto"><i data-lucide="chevrons-left"></i></button></div>
+ </aside>
+ <main><div id="head"></div><div id="body"></div></main>
+ <aside id="ctx"></aside>
+</div>
+<div id="pal"><div class="box"><input id="palq" placeholder="Go to a page…"><div class="res" id="palr"></div></div></div>
+<div id="toasts"></div>
+<script>
+const NAV=[
+['Main',[['dashboard','layout-dashboard','Dashboard'],['chat','plus','New Chat'],['chat-search','search','Search Chats'],['chat-history','messages-square','Chat History'],['projects','folder-kanban','Projects']]],
+['Build',[['assistant','bot','AI Assistant'],['websites','globe','Websites'],['applications','app-window','Applications'],['code','code','Code Workspace'],['databases','database','Databases'],['schema','workflow','Schema Designer'],['sql','terminal','SQL Console'],['query','table','Query Builder'],['apis','plug','APIs'],['auth','shield-check','Authentication'],['realtime','radio','Realtime']]],
+['Data',[['files','files','Data & Files'],['images','image','Images'],['documents','file-text','Documents'],['storage','cloud','Storage Connections'],['vectors','scan-search','Vector Data'],['analytics','chart-no-axes-combined','Analytics']]],
+['Management',[['users','users','Users & Roles'],['security','shield','Security'],['governance','shield-check','AI Governance'],['changes','git-pull-request','Change Requests'],['backups','database-backup','Backups'],['migrations','workflow','Migrations'],['versions','history','Versions'],['monitoring','activity','Monitoring']]],
+['Infrastructure',[['deployments','cloud-upload','Deployments'],['integrations','plug-zap','Integrations'],['environments','layers','Environments'],['usage','gauge','Resource Usage'],['cost','wallet','Cost Management']]],
+['Workspace',[['team','users-round','Team Members'],['invitations','user-plus','Invitations'],['billing','credit-card','Billing'],['settings','settings','Settings']]]];
+const TABS={projects:['Overview','Architecture','Frontend','Backend','Database','APIs','Authentication','Storage','AI Services','Analytics','Security','Deployments','Versions','Settings'],
+databases:['Overview','Tables','Schema','External Level','Conceptual Level','Internal Level','Universal Data Model','SQL','Query','Indexes','Views','Functions','Triggers','Procedures','Security','Performance','Backups','Migrations','Versions'],
+apis:['Overview','Endpoints','API Keys','Documentation','Testing','Permissions','Usage','Versions'],
+auth:['Users','Providers','OAuth','Email','Passwords','MFA','Sessions','Roles','Policies'],
+storage:['Connections','File Explorer'],files:['File Explorer','Connections'],
+realtime:['Channels','Subscriptions','Events','Active Connections','Event History','WebSocket Config','Permissions'],
+analytics:['Database','API','Application','AI Usage','Infrastructure','Cost'],
+users:['Members','Roles','Permission Matrix','Project Access'],
+security:['Authentication','Database Permissions','Row-Level Security','API Security','Storage Security','Secrets','AI Security','Audit Logs'],
+changes:['Open','Approved','Rejected','Policies'],migrations:['History','Preview','Tests','Environment Status'],versions:['History','Compare','Snapshots'],
+backups:['History','Providers','Restore'],monitoring:['Metrics','Logs','Events','Recommendations'],
+deployments:['Development','Staging','Production','Build Logs','Runtime Logs','Providers'],
+integrations:['AI Providers','Databases','Cloud','Development','Other'],environments:['Development','Staging','Production'],
+usage:['AI','Database','API','Compute','Bandwidth','Storage'],cost:['Trends','Budgets'],
+assistant:['Project Brain','Impact Analysis','Sandbox & Tests'],schema:['ER Diagram','Entities','Relationships'],query:['Visual Builder','Advanced SQL']};
+const DESC={dashboard:'Project overview',databases:'Manage connected databases, schema levels and objects',governance:'Decide what the AI may do on its own, what needs approval, and what is blocked',sql:'Write and run SQL against the selected database',chat:'Describe what you want to build or change',settings:'Workspace, connections, keys and data ownership',changes:'Review diffs and approve changes. The AI can never approve its own requests.'};
+const ENGINES={Relational:['MySQL*','PostgreSQL*','SQLite*','SQL Server','Oracle','CockroachDB','TiDB'],NoSQL:['MongoDB*','DynamoDB','Firestore','Cassandra'],'Key-value / cache':['Redis*','Valkey','Memcached'],Graph:['Neo4j','Neptune'],Search:['Elasticsearch','OpenSearch'],Analytics:['BigQuery','Snowflake','Redshift','Databricks'],Vector:['pgvector','Pinecone','Milvus']};
+const GOV=['Database changes','SQL: read queries','SQL: write / DDL','Code modifications','File operations','API changes','Authentication changes','Infrastructure','Deployment'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S={page:'dashboard',tab:{},api:localStorage.getItem('aidb_api')||'http://localhost:8000',token:localStorage.getItem('aidb_tok')||'',msgs:[],hist:[],gov:{},eng:null,plan:null,demo:true};
+const lab=id=>NAV.flatMap(g=>g[1]).find(i=>i[0]===id)?.[2]||id;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const icons=()=>window.lucide&&lucide.createIcons();
+function toast(m,e){const d=document.createElement('div');d.className='toast'+(e?' err':'');d.textContent=m;$('#toasts').append(d);setTimeout(()=>d.remove(),4000)}
+
+/* ── DEMO DATA (presentation mode) ─────────────────────────────── */
+const DEMO={
+ workspaces:[{id:'ws1',name:'Acme Corp'},{id:'ws2',name:'Personal Lab'}],
+ projects:[{id:'p1',name:'ShopFlow E-commerce'},{id:'p2',name:'Analytics Hub'},{id:'p3',name:'Support Desk AI'}],
+ health:{status:'ok',version:'1.4.2',uptime:'14d 6h'},
+ dashboardStats:{projects:3,databases:5,apis:12,deployments:4,ai_usage:'2.4M tokens',resource_usage:'68%'},
+ projects_list:[{id:'p1',name:'ShopFlow E-commerce',env:'Production',updated:'2h ago',status:'Healthy'},{id:'p2',name:'Analytics Hub',env:'Staging',updated:'1d ago',status:'Healthy'},{id:'p3',name:'Support Desk AI',env:'Development',updated:'3h ago',status:'Building'}],
+ activity:[{time:'10 min ago',actor:'AI Assistant',action:'Proposed schema change',target:'orders table'},{time:'45 min ago',actor:'Sarah Chen',action:'Approved change request',target:'CR-1042'},{time:'2h ago',actor:'Deploy Bot',action:'Deployed to Staging',target:'v2.3.1'},{time:'5h ago',actor:'Alex Rivera',action:'Created database',target:'shop_analytics'},{time:'1d ago',actor:'AI Assistant',action:'Generated API endpoints',target:'/v1/wishlist'}],
+ integrations:[{name:'PostgreSQL',type:'Database',status:'Connected'},{name:'Redis',type:'Cache',status:'Connected'},{name:'OpenAI',type:'AI Provider',status:'Connected'},{name:'S3',type:'Storage',status:'Connected'},{name:'Stripe',type:'Payment',status:'Connected'},{name:'SendGrid',type:'Email',status:'Planned'}],
+ usage:{ai_tokens:'2.4M',db_queries:'148K',api_calls:'92K',compute_hours:'340',bandwidth:'1.2 TB',storage:'86 GB'},
+ databases:[{name:'shop_prod',engine:'PostgreSQL',env:'Production',tables:28,size:'4.2 GB',status:'Healthy'},{name:'shop_analytics',engine:'PostgreSQL',env:'Staging',tables:12,size:'1.1 GB',status:'Healthy'},{name:'session_cache',engine:'Redis',env:'Production',tables:'—',size:'512 MB',status:'Healthy'},{name:'product_vectors',engine:'pgvector',env:'Production',tables:3,size:'890 MB',status:'Healthy'},{name:'events_stream',engine:'MongoDB',env:'Development',tables:8,size:'2.4 GB',status:'Healthy'}],
+ connectors:[{engine:'PostgreSQL',available:true},{engine:'MySQL',available:true},{engine:'SQLite',available:true},{engine:'MongoDB',available:true},{engine:'Redis',available:true},{engine:'pgvector',available:true},{engine:'Pinecone',available:false,status:'planned'},{engine:'Neo4j',available:false,status:'planned'}],
+ chatConvos:[{id:'c1',title:'Add wishlist feature'},{id:'c2',title:'Optimize order queries'},{id:'c3',title:'Set up row-level security'},{id:'c4',title:'Migrate users table'}],
+ chatMessages:{c1:[{role:'user',content:'Add a wishlist feature for logged-in customers. They should be able to save products and move them to cart later.'},{role:'assistant',content:'Proposed plan:\n1. Create wishlist and wishlist_items tables\n2. Add REST endpoints: GET/POST/DELETE /v1/wishlist\n3. Update product detail page with “Save to wishlist” button\n4. Enforce RLS so users only see their own wishlist\n\nSandbox tests passed. Ready for review in Change Requests.'}]},
+ sqlResult:{columns:['id','email','name','created_at','orders'],rows:[{id:101,email:'alice@example.com',name:'Alice Johnson',created_at:'2024-03-12',orders:14},{id:102,email:'bob@example.com',name:'Bob Smith',created_at:'2024-05-01',orders:3},{id:103,email:'carol@example.com',name:'Carol Lee',created_at:'2024-06-18',orders:27},{id:104,email:'dave@example.com',name:'Dave Patel',created_at:'2024-08-22',orders:1},{id:105,email:'eve@example.com',name:'Eve Wong',created_at:'2024-11-02',orders:9}]},
+ changesOpen:[{id:'CR-1048',description:'Add wishlist tables and endpoints',requested_by:'AI Assistant',affected:['shop_prod','api-gateway'],approvals:0,required:1,sandbox:'Passed',status:'Open'},{id:'CR-1047',description:'Index on orders.customer_id',requested_by:'AI Assistant',affected:['shop_prod'],approvals:0,required:1,sandbox:'Passed',status:'Open'},{id:'CR-1045',description:'Enable MFA for admin roles',requested_by:'Sarah Chen',affected:['auth'],approvals:1,required:2,sandbox:'—',status:'Open'}],
+ changesApproved:[{id:'CR-1042',description:'Add product reviews table',requested_by:'AI Assistant',affected:['shop_prod'],approvals:2,required:2,sandbox:'Passed',status:'Approved'},{id:'CR-1039',description:'Partition events by month',requested_by:'Alex Rivera',affected:['events_stream'],approvals:1,required:1,sandbox:'Passed',status:'Approved'}],
+ changesRejected:[{id:'CR-1031',description:'Drop legacy users_old table',requested_by:'AI Assistant',affected:['shop_prod'],approvals:0,required:1,sandbox:'Failed',status:'Rejected'}],
+ brain:{summary:'ShopFlow is a multi-tenant e-commerce platform. Core entities: customers, products, orders, payments, reviews. Uses PostgreSQL + Redis + pgvector. AI assists with schema design, query optimization, and feature scaffolding. Current focus: wishlist and recommendation engine.'},
+ impact:{summary:'Proposed wishlist change touches 2 tables, 4 endpoints, and 1 frontend page. Estimated risk: Low. No breaking changes to existing APIs. RLS policies required.'},
+ // Generic tab data
+ tables:[{name:'customers',rows:'124K',size:'48 MB',engine:'PostgreSQL'},{name:'products',rows:'18K',size:'22 MB',engine:'PostgreSQL'},{name:'orders',rows:'890K',size:'310 MB',engine:'PostgreSQL'},{name:'order_items',rows:'2.1M',size:'420 MB',engine:'PostgreSQL'},{name:'payments',rows:'910K',size:'180 MB',engine:'PostgreSQL'},{name:'reviews',rows:'45K',size:'12 MB',engine:'PostgreSQL'},{name:'wishlist',rows:'32K',size:'4 MB',engine:'PostgreSQL'}],
+ indexes:[{table:'orders',name:'idx_orders_customer',columns:'customer_id',type:'btree'},{table:'orders',name:'idx_orders_created',columns:'created_at',type:'btree'},{table:'products',name:'idx_products_sku',columns:'sku',type:'unique'},{table:'order_items',name:'idx_oi_order',columns:'order_id',type:'btree'}],
+ views:[{name:'v_customer_orders',definition:'SELECT c.id, c.email, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id'},{name:'v_top_products',definition:'SELECT p.id, p.name, SUM(oi.qty) AS sold FROM products p JOIN order_items oi ON oi.product_id=p.id GROUP BY p.id ORDER BY sold DESC'}],
+ functions:[{name:'calculate_order_total',language:'plpgsql',returns:'numeric'},{name:'update_inventory',language:'plpgsql',returns:'void'}],
+ triggers:[{name:'trg_orders_updated',table:'orders',event:'BEFORE UPDATE',function:'set_updated_at'},{name:'trg_low_stock',table:'products',event:'AFTER UPDATE',function:'notify_low_stock'}],
+ procedures:[{name:'archive_old_orders',params:'months int'},{name:'rebuild_recommendations',params:''}],
+ endpoints:[{method:'GET',path:'/v1/products',auth:'public',latency:'42ms'},{method:'GET',path:'/v1/products/{id}',auth:'public',latency:'18ms'},{method:'POST',path:'/v1/orders',auth:'user',latency:'120ms'},{method:'GET',path:'/v1/wishlist',auth:'user',latency:'35ms'},{method:'POST',path:'/v1/wishlist',auth:'user',latency:'55ms'},{method:'DELETE',path:'/v1/wishlist/{id}',auth:'user',latency:'28ms'}],
+ apiKeys:[{name:'frontend-prod',prefix:'sk_live_…a3f2',created:'2024-09-01',last_used:'2h ago'},{name:'mobile-app',prefix:'sk_live_…9b1c',created:'2024-11-12',last_used:'1d ago'},{name:'internal-jobs',prefix:'sk_live_…7e44',created:'2025-01-03',last_used:'5h ago'}],
+ members:[{name:'Sarah Chen',email:'sarah@acme.com',role:'Admin',status:'Active'},{name:'Alex Rivera',email:'alex@acme.com',role:'Developer',status:'Active'},{name:'Jordan Kim',email:'jordan@acme.com',role:'Viewer',status:'Active'},{name:'AI Assistant',email:'ai@system',role:'Bot',status:'Active'}],
+ roles:[{name:'Admin',permissions:'Full access'},{name:'Developer',permissions:'Read/Write schema, APIs, code'},{name:'Viewer',permissions:'Read-only'},{name:'Bot',permissions:'Propose changes only'}],
+ backups:[{id:'bk-8821',database:'shop_prod',type:'Full',size:'4.2 GB',created:'2025-12-09 02:00',status:'Success'},{id:'bk-8810',database:'shop_prod',type:'Incremental',size:'210 MB',created:'2025-12-08 02:00',status:'Success'},{id:'bk-8799',database:'shop_analytics',type:'Full',size:'1.1 GB',created:'2025-12-07 03:00',status:'Success'}],
+ migrations:[{id:'m-042',name:'add_wishlist_tables',status:'Pending review',env:'Development'},{id:'m-041',name:'index_orders_customer',status:'Applied',env:'Production'},{id:'m-040',name:'add_reviews',status:'Applied',env:'Production'}],
+ versions:[{version:'v2.3.1',date:'2025-12-08',author:'Deploy Bot',notes:'Wishlist scaffolding + RLS'},{version:'v2.3.0',date:'2025-12-01',author:'Sarah Chen',notes:'Reviews feature'},{version:'v2.2.4',date:'2025-11-20',author:'Alex Rivera',notes:'Performance indexes'}],
+ metrics:[{metric:'CPU',value:'34%',trend:'stable'},{metric:'Memory',value:'61%',trend:'up'},{metric:'Disk I/O',value:'120 MB/s',trend:'stable'},{metric:'Active connections',value:'842',trend:'down'},{metric:'Query latency p95',value:'48 ms',trend:'stable'},{metric:'Error rate',value:'0.12%',trend:'down'}],
+ logs:[{ts:'12:48:02',level:'INFO',service:'api-gateway',msg:'Request completed 200 GET /v1/products'},{ts:'12:47:55',level:'WARN',service:'db-proxy',msg:'Slow query 312ms on orders'},{ts:'12:46:10',level:'INFO',service:'deploy',msg:'Staging deploy finished v2.3.1'},{ts:'12:40:00',level:'ERROR',service:'auth',msg:'Rate limit exceeded for IP 203.0.113.4'}],
+ deployments:[{env:'Production',version:'v2.2.4',status:'Running',updated:'12d ago'},{env:'Staging',version:'v2.3.1',status:'Running',updated:'2h ago'},{env:'Development',version:'v2.3.1-dev',status:'Running',updated:'40 min ago'}],
+ aiProviders:[{name:'OpenAI',models:'gpt-4o, gpt-4o-mini',status:'Connected'},{name:'Anthropic',models:'claude-3.5-sonnet',status:'Connected'},{name:'xAI',models:'grok-2',status:'Connected'},{name:'Local (Ollama)',models:'llama3.1',status:'Available'}],
+ storageConn:[{name:'S3 Production',provider:'AWS S3',bucket:'acme-shop-assets',status:'Connected'},{name:'Local Dev',provider:'MinIO',bucket:'dev-uploads',status:'Connected'}],
+ vectors:[{collection:'product_embeddings',dim:1536,count:'18K',engine:'pgvector'},{collection:'support_tickets',dim:768,count:'42K',engine:'pgvector'}],
+ costTrends:[{month:'Sep',ai:'$420',db:'$180',compute:'$310',total:'$910'},{month:'Oct',ai:'$510',db:'$190',compute:'$340',total:'$1,040'},{month:'Nov',ai:'$680',db:'$210',compute:'$360',total:'$1,250'},{month:'Dec',ai:'$290',db:'$95',compute:'$150',total:'$535'}],
+ budgets:[{category:'AI',budget:'$800',spent:'$290',pct:'36%'},{category:'Database',budget:'$250',spent:'$95',pct:'38%'},{category:'Compute',budget:'$400',spent:'$150',pct:'38%'}],
+ team:[{name:'Sarah Chen',role:'Admin',joined:'2024-02-01'},{name:'Alex Rivera',role:'Developer',joined:'2024-04-15'},{name:'Jordan Kim',role:'Viewer',joined:'2025-01-10'}],
+ invitations:[{email:'newdev@acme.com',role:'Developer',sent:'2d ago',status:'Pending'},{email:'analyst@acme.com',role:'Viewer',sent:'5d ago',status:'Expired'}],
+ billing:{plan:'Team',seats:5,used:3,next_invoice:'2026-01-01',amount:'$149'},
+ schemaEntities:[{name:'Customer',attrs:'id, email, name, created_at'},{name:'Product',attrs:'id, sku, name, price, stock'},{name:'Order',attrs:'id, customer_id, total, status, created_at'},{name:'OrderItem',attrs:'id, order_id, product_id, qty, price'},{name:'Wishlist',attrs:'id, customer_id, created_at'},{name:'WishlistItem',attrs:'id, wishlist_id, product_id'}],
+ relationships:[{from:'Customer',to:'Order',type:'1:N'},{from:'Order',to:'OrderItem',type:'1:N'},{from:'Product',to:'OrderItem',type:'1:N'},{from:'Customer',to:'Wishlist',type:'1:1'},{from:'Wishlist',to:'WishlistItem',type:'1:N'},{from:'Product',to:'WishlistItem',type:'1:N'}],
+ channels:[{name:'orders',subscribers:12,messages_today:'4.2K'},{name:'inventory',subscribers:5,messages_today:'890'},{name:'notifications',subscribers:28,messages_today:'12K'}],
+ authUsers:[{email:'alice@example.com',provider:'email',mfa:true,last_login:'1h ago'},{email:'bob@example.com',provider:'google',mfa:false,last_login:'3d ago'},{email:'carol@example.com',provider:'email',mfa:true,last_login:'12h ago'}],
+ providers:[{name:'Email/Password',status:'Enabled'},{name:'Google OAuth',status:'Enabled'},{name:'GitHub OAuth',status:'Disabled'},{name:'Magic Link',status:'Enabled'}],
+ searchResults:(q)=>([{type:'table',name:'orders'},{type:'endpoint',name:'GET /v1/products'},{type:'project',name:'ShopFlow E-commerce'},{type:'change',name:'CR-1048'}].filter(x=>x.name.toLowerCase().includes((q||'').toLowerCase())))
+};
+
+function mockFor(path,opt={}){
+  const p=path.split('?')[0], q=Object.fromEntries(new URLSearchParams(path.split('?')[1]||''));
+  const method=(opt.method||'GET').toUpperCase();
+  // health & selectors
+  if(p==='/health')return DEMO.health;
+  if(p==='/api/workspaces')return DEMO.workspaces;
+  if(p==='/api/dashboard/stats')return DEMO.dashboardStats;
+  if(p==='/api/activity')return DEMO.activity;
+  if(p==='/api/projects'||p.startsWith('/api/projects?'))return DEMO.projects_list;
+  if(p.startsWith('/api/projects/')&&!p.includes('/brain')&&!p.includes('/impact'))return DEMO.projects;
+  if(p==='/api/integrations')return DEMO.integrations;
+  if(p==='/api/usage')return DEMO.usage;
+  if(p==='/api/databases')return method==='POST'?{approval_required:true,change_request_id:'CR-1050'}:DEMO.databases;
+  if(p==='/api/connectors')return DEMO.connectors;
+  if(p==='/api/databases/plan')return {engine:'PostgreSQL',tables:['wishlist','wishlist_items'],indexes:['idx_wishlist_customer'],notes:'Normalized 1:N design with RLS ready'};
+  if(p==='/api/chat/conversations')return DEMO.chatConvos;
+  if(p.match(/\/api\/chat\/conversations\/.+/)){const id=p.split('/').pop();return {messages:DEMO.chatMessages[id]||[]}}
+  if(p==='/api/chat/messages')return {conversation_id:'c1',reply:'I analyzed your request. Proposed creating wishlist + wishlist_items tables with RLS, plus REST endpoints. See Change Request CR-1048 for the full plan and sandbox results.'};
+  if(p==='/api/sql/execute'||p==='/api/sql/explain')return DEMO.sqlResult.rows;
+  if(p.startsWith('/api/changes')){
+    const st=(q.status||'open').toLowerCase();
+    if(st==='open')return DEMO.changesOpen;
+    if(st==='approved')return DEMO.changesApproved;
+    if(st==='rejected')return DEMO.changesRejected;
+    return DEMO.changesOpen;
+  }
+  if(p.match(/\/api\/projects\/.+\/brain/))return DEMO.brain;
+  if(p.match(/\/api\/projects\/.+\/impact/))return DEMO.impact;
+  if(p==='/api/governance/policies')return {ok:true};
+  if(p.startsWith('/api/search'))return DEMO.searchResults(q.q);
+
+  // tab-based generic paths
+  const tabMap={
+    '/api/databases/tables':DEMO.tables,'/api/databases/schema':DEMO.schemaEntities,
+    '/api/databases/indexes':DEMO.indexes,'/api/databases/views':DEMO.views,
+    '/api/databases/functions':DEMO.functions,'/api/databases/triggers':DEMO.triggers,
+    '/api/databases/procedures':DEMO.procedures,
+    '/api/databases/external-level':{level:'External',description:'User-facing views and APIs',views:DEMO.views},
+    '/api/databases/conceptual-level':{level:'Conceptual',description:'Logical ER model',entities:DEMO.schemaEntities},
+    '/api/databases/internal-level':{level:'Internal',description:'Physical storage and indexes',indexes:DEMO.indexes},
+    '/api/databases/universal-data-model':{description:'Cross-engine canonical model',entities:DEMO.schemaEntities},
+    '/api/databases/security':[{policy:'RLS on customers',status:'Enabled'},{policy:'RLS on orders',status:'Enabled'},{policy:'Column encryption on payments',status:'Enabled'}],
+    '/api/databases/performance':DEMO.metrics,
+    '/api/databases/backups':DEMO.backups,'/api/databases/migrations':DEMO.migrations,'/api/databases/versions':DEMO.versions,
+    '/api/apis/endpoints':DEMO.endpoints,'/api/apis/api-keys':DEMO.apiKeys,
+    '/api/apis/documentation':{openapi:'3.1',title:'ShopFlow API',version:'v1'},
+    '/api/apis/testing':[{suite:'Products',passed:12,failed:0},{suite:'Orders',passed:8,failed:1},{suite:'Wishlist',passed:6,failed:0}],
+    '/api/apis/permissions':DEMO.roles,'/api/apis/usage':DEMO.usage,'/api/apis/versions':DEMO.versions,
+    '/api/auth/users':DEMO.authUsers,'/api/auth/providers':DEMO.providers,
+    '/api/auth/oauth':DEMO.providers.filter(x=>x.name.includes('OAuth')),
+    '/api/auth/email':{provider:'SendGrid',from:'noreply@acme.com',status:'Connected'},
+    '/api/auth/passwords':{min_length:10,require_special:true,bcrypt_rounds:12},
+    '/api/auth/mfa':{enabled:true,methods:['TOTP','WebAuthn']},
+    '/api/auth/sessions':[{user:'alice@example.com',device:'Chrome / macOS',ip:'203.0.113.10',expires:'7d'}],
+    '/api/auth/roles':DEMO.roles,'/api/auth/policies':[{name:'Admin only for /admin',effect:'Allow'}],
+    '/api/storage/connections':DEMO.storageConn,'/api/storage/file-explorer':[{name:'products/',type:'folder'},{name:'avatars/',type:'folder'},{name:'logo.png',type:'file',size:'24 KB'}],
+    '/api/files/file-explorer':[{name:'exports/',type:'folder'},{name:'schemas/',type:'folder'},{name:'seed.sql',type:'file',size:'12 KB'}],
+    '/api/files/connections':DEMO.storageConn,
+    '/api/realtime/channels':DEMO.channels,
+    '/api/realtime/subscriptions':[{channel:'orders',user:'service-worker',since:'2h'}],
+    '/api/realtime/events':[{event:'order.created',channel:'orders',ts:'12:40'}],
+    '/api/realtime/active-connections':[{id:'ws-991',user:'frontend',channel:'notifications'}],
+    '/api/realtime/event-history':[{event:'order.created',count:4200}],
+    '/api/realtime/websocket-config':{path:'/realtime/v1',heartbeat:30},
+    '/api/realtime/permissions':DEMO.roles,
+    '/api/analytics/database':DEMO.metrics,'/api/analytics/api':DEMO.usage,
+    '/api/analytics/application':{active_users:1280,sessions:3400},
+    '/api/analytics/ai-usage':{tokens:'2.4M',requests:18200,cost:'$290'},
+    '/api/analytics/infrastructure':DEMO.metrics,'/api/analytics/cost':DEMO.costTrends,
+    '/api/users/members':DEMO.members,'/api/users/roles':DEMO.roles,
+    '/api/users/permission-matrix':DEMO.roles,'/api/users/project-access':DEMO.members,
+    '/api/security/authentication':DEMO.providers,
+    '/api/security/database-permissions':[{role:'app_user',grants:'SELECT,INSERT on public.*'}],
+    '/api/security/row-level-security':[{table:'orders',policy:'customer_id = auth.uid()'}],
+    '/api/security/api-security':[{rule:'Rate limit 1000/min',status:'Active'}],
+    '/api/security/storage-security':[{bucket:'acme-shop-assets',policy:'private'}],
+    '/api/security/secrets':[{name:'STRIPE_KEY',updated:'30d ago'},{name:'OPENAI_KEY',updated:'7d ago'}],
+    '/api/security/ai-security':[{rule:'No PII in prompts',status:'Enforced'}],
+    '/api/security/audit-logs':DEMO.logs,
+    '/api/changes/policies':{default:'Ask Before Execute'},
+    '/api/migrations/history':DEMO.migrations,'/api/migrations/preview':DEMO.migrations[0],
+    '/api/migrations/tests':[{name:'wishlist_fk',status:'Passed'},{name:'rls_isolation',status:'Passed'}],
+    '/api/migrations/environment-status':DEMO.deployments,
+    '/api/versions/history':DEMO.versions,'/api/versions/compare':{from:'v2.3.0',to:'v2.3.1',files_changed:14},
+    '/api/versions/snapshots':DEMO.versions,
+    '/api/backups/history':DEMO.backups,
+    '/api/backups/providers':[{name:'AWS S3',status:'Connected'},{name:'Local',status:'Available'}],
+    '/api/backups/restore':{last_restore:null},
+    '/api/monitoring/metrics':DEMO.metrics,'/api/monitoring/logs':DEMO.logs,
+    '/api/monitoring/events':DEMO.activity,'/api/monitoring/recommendations':[{title:'Add index on order_items.product_id',impact:'High'},{title:'Increase connection pool',impact:'Medium'}],
+    '/api/deployments/development':DEMO.deployments.filter(d=>d.env==='Development'),
+    '/api/deployments/staging':DEMO.deployments.filter(d=>d.env==='Staging'),
+    '/api/deployments/production':DEMO.deployments.filter(d=>d.env==='Production'),
+    '/api/deployments/build-logs':DEMO.logs,'/api/deployments/runtime-logs':DEMO.logs,
+    '/api/deployments/providers':[{name:'Vercel',status:'Connected'},{name:'AWS ECS',status:'Connected'}],
+    '/api/integrations/ai-providers':DEMO.aiProviders,
+    '/api/integrations/databases':DEMO.databases,'/api/integrations/cloud':DEMO.storageConn,
+    '/api/integrations/development':[{name:'GitHub',status:'Connected'},{name:'VS Code',status:'Available'}],
+    '/api/integrations/other':[{name:'Stripe',status:'Connected'},{name:'SendGrid',status:'Planned'}],
+    '/api/environments/development':{name:'Development',url:'https://dev.shopflow.local',status:'Healthy'},
+    '/api/environments/staging':{name:'Staging',url:'https://staging.shopflow.app',status:'Healthy'},
+    '/api/environments/production':{name:'Production',url:'https://shopflow.app',status:'Healthy'},
+    '/api/usage/ai':{tokens:'2.4M',cost:'$290'},'/api/usage/database':{queries:'148K',storage:'86 GB'},
+    '/api/usage/api':{calls:'92K'},'/api/usage/compute':{hours:340},
+    '/api/usage/bandwidth':{tb:1.2},'/api/usage/storage':{gb:86},
+    '/api/cost/trends':DEMO.costTrends,'/api/cost/budgets':DEMO.budgets,
+    '/api/assistant/project-brain':DEMO.brain,'/api/assistant/impact-analysis':DEMO.impact,
+    '/api/assistant/sandbox-tests':[{name:'wishlist_insert',status:'Passed'},{name:'rls_isolation',status:'Passed'}],
+    '/api/schema/er-diagram':DEMO.relationships,'/api/schema/entities':DEMO.schemaEntities,
+    '/api/schema/relationships':DEMO.relationships,
+    '/api/query/visual-builder':{tables:DEMO.tables.slice(0,4)},
+    '/api/query/advanced-sql':DEMO.sqlResult,
+    '/api/projects/overview':DEMO.projects_list[0],
+    '/api/projects/architecture':{frontend:'Next.js',backend:'FastAPI',db:'PostgreSQL + Redis'},
+    '/api/projects/frontend':{framework:'Next.js 15',components:48},
+    '/api/projects/backend':{framework:'FastAPI',endpoints:DEMO.endpoints.length},
+    '/api/projects/database':DEMO.databases[0],
+    '/api/projects/apis':DEMO.endpoints,
+    '/api/projects/authentication':DEMO.providers,
+    '/api/projects/storage':DEMO.storageConn,
+    '/api/projects/ai-services':DEMO.aiProviders,
+    '/api/projects/analytics':DEMO.usage,
+    '/api/projects/security':[{item:'RLS',status:'Enabled'},{item:'MFA',status:'Enabled'}],
+    '/api/projects/deployments':DEMO.deployments,
+    '/api/projects/versions':DEMO.versions,
+    '/api/projects/settings':{name:'ShopFlow E-commerce',slug:'shopflow'},
+    '/api/team':DEMO.team,'/api/invitations':DEMO.invitations,'/api/billing':DEMO.billing,
+    '/api/vectors':DEMO.vectors,'/api/images':[{name:'hero.jpg',size:'240 KB'},{name:'logo.svg',size:'4 KB'}],
+    '/api/documents':[{name:'API Spec.pdf',size:'1.2 MB'},{name:'Schema Notes.md',size:'18 KB'}],
+    '/api/websites':[{name:'shopflow.app',status:'Live'},{name:'staging.shopflow.app',status:'Live'}],
+    '/api/applications':[{name:'ShopFlow Web',type:'Next.js'},{name:'ShopFlow Mobile',type:'React Native'}],
+    '/api/code':[{path:'src/api/orders.py',lang:'python'},{path:'src/components/Wishlist.tsx',lang:'tsx'}],
+  };
+  if(tabMap[p])return tabMap[p];
+  // fallback generic
+  return [{name:'Sample item 1',status:'Active',updated:'1d ago'},{name:'Sample item 2',status:'Active',updated:'3d ago'},{name:'Sample item 3',status:'Planned',updated:'—'}];
+}
+
+async function api(path,opt={}){
+  // Presentation mode: always return demo data
+  await new Promise(r=>setTimeout(r,120+Math.random()*180));
+  return mockFor(path,opt);
+}
+const notConn=(path,err)=>`<div class="empty"><b>Not connected</b>This screen reads from <code>${esc(path)}</code>, which didn't respond${err?' ('+esc(err)+')':''}.<br>Check the API URL in Settings, or this endpoint isn't implemented yet.<div class="row" style="justify-content:center;margin-top:10px"><button data-act="retry"><i data-lucide="refresh-cw"></i>Retry</button><button data-go="settings"><i data-lucide="settings"></i>Open settings</button></div></div>`;
+function table(rows){if(!rows.length)return'<div class="empty"><b>Nothing here yet</b>No records returned for this view.</div>';const k=Object.keys(rows[0]);return`<div class="tw"><table><tr>${k.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${k.map(x=>`<td>${esc(typeof r[x]==='object'?JSON.stringify(r[x]):r[x]??'')}</td>`).join('')}</tr>`).join('')}</table></div>`}
+function render(d){if(Array.isArray(d))return table(d);if(d&&typeof d==='object'){const a=Object.values(d).find(Array.isArray);return Object.entries(d).filter(([,v])=>!Array.isArray(v)).map(([k,v])=>`<div class="row"><span class="mono" style="width:180px;color:var(--t3)">${esc(k)}</span><span>${esc(typeof v==='object'?JSON.stringify(v):v)}</span></div>`).join('')+(a?table(a):'')}return esc(d)}
+function buildNav(){$('#nav').innerHTML=NAV.map(([g,it])=>`<div class="grp"><button class="gh" data-g><span class="lbl">${g}</span><i data-lucide="chevron-down"></i></button><div class="items">${it.map(([id,ic,l])=>`<button class="nv" data-go="${id}" title="${l}"><i data-lucide="${ic}"></i><span class="lbl">${l}</span></button>`).join('')}</div></div>`).join('')}
+function go(p){S.page=p;$$('.nv').forEach(b=>{b.classList.toggle('on',b.dataset.go===p);b.ariaCurrent=b.dataset.go===p?'page':null});$('#side').classList.remove('show');
+ const tabs=TABS[p];S.tab[p]=S.tab[p]||tabs?.[0];
+ $('#head').innerHTML=`<h1>${lab(p)}</h1><p>${DESC[p]||'Connected to the AI Database backend'}</p>`+(tabs?`<div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab ${t===S.tab[p]?'on':''}" data-tab="${esc(t)}">${t}</button>`).join('')}</div>`:'');
+ body();ctx();icons()}
+async function body(){const p=S.page,b=$('#body');const f={dashboard,chat,'chat-history':chat,'chat-search':chat,assistant:p=>S.tab.assistant==='Project Brain'?chat():generic(),sql,governance,settings,changes,databases:()=>S.tab.databases==='Overview'?dbs():generic()}[p];
+ if(p==='query'&&S.tab.query==='Advanced SQL')return sql();(f?f(p):generic());icons()}
+async function generic(){const p=S.page,t=S.tab[p];const path=`/api/${p}${t?'/'+t.toLowerCase().replace(/[^a-z0-9]+/g,'-'):''}`;
+ $('#body').innerHTML='<div class="empty">Loading…</div>';
+ try{$('#body').innerHTML=`<div class="panel">${render(await api(path))}</div>`}catch(e){$('#body').innerHTML=notConn(path,e.message)}icons()}
+
+async function dash(){}
+function dashboard(){const st=['Projects','Connected databases','APIs','Active deployments','AI usage','Resource usage'];
+ $('#body').innerHTML=`<div class="row" style="margin-bottom:14px"><strong style="font-size:15px;margin-right:auto">Welcome back</strong><button class="pri" data-go="databases" data-newdb><i data-lucide="plus"></i>New Project</button><button data-go="chat"><i data-lucide="message-square-plus"></i>New Chat</button><button data-go="databases" data-newdb><i data-lucide="database"></i>Connect Database</button><button data-go="storage"><i data-lucide="cloud"></i>Connect Storage</button></div>
+ <div class="grid" id="stats">${st.map(s=>`<div class="panel stat"><b>—</b><span>${s}</span></div>`).join('')}</div>
+ ${['Recent Projects','Recent Activity','Connected Services','Resource Overview'].map(x=>`<div class="panel" data-load="${x}"><h3>${x}</h3><div class="empty">Loading…</div></div>`).join('')}`;
+ const map={'Recent Projects':'/api/projects','Recent Activity':'/api/activity','Connected Services':'/api/integrations','Resource Overview':'/api/usage'};
+ $$('[data-load]').forEach(async el=>{const k=el.dataset.load;try{el.lastChild.outerHTML=render(await api(map[k]))}catch(e){el.lastChild.outerHTML=notConn(map[k],e.message)}icons()});
+ api('/api/dashboard/stats').then(d=>$$('#stats b').forEach((b,i)=>b.textContent=Object.values(d)[i]??'—')).catch(()=>{})}
+function dbs(){$('#body').innerHTML=`<div class="row" style="margin-bottom:12px"><button class="pri" id="newdb"><i data-lucide="plus"></i>Create Database</button></div><div id="dbl"></div>`;
+ api('/api/databases').then(d=>$('#dbl').innerHTML=`<div class="panel">${render(d)}</div>`).catch(e=>$('#dbl').innerHTML=notConn('/api/databases',e.message));$('#newdb').onclick=createDb;icons()}
+function createDb(){$('#body').innerHTML=`<div class="panel" style="max-width:820px"><h3>Create Database</h3>
+ <div class="grid"><div class="f"><label>Database name</label><input id="dn" placeholder="shop_prod"></div><div class="f"><label>Environment</label><select id="de"><option>Development</option><option>Staging</option><option>Production</option></select></div></div>
+ <div class="f"><label>Description</label><input id="dd"></div>
+ <div class="f"><label>Application requirements</label><textarea id="dr" placeholder="Create a database for an e-commerce application with customers, products, orders, payments and reviews."></textarea></div>
+ <div class="f"><label>Database strategy</label><div class="seg">${['AI Recommended','Manual','Hybrid'].map((s,i)=>`<label><input type="radio" name="st" value="${s}" ${i?'':'checked'}><span>${s}</span></label>`).join('')}</div></div>
+ <div class="f"><label>Engine <span class="badge" id="avb">Checking connectors…</span></label><input id="eq" placeholder="Search engines…" style="margin-bottom:8px"><div id="engs"></div></div>
+ <div class="row"><button class="pri" id="gen"><i data-lucide="sparkles"></i>Generate plan</button><button id="mk" disabled><i data-lucide="database"></i>Create Database</button><button class="ghost" data-go="databases">Cancel</button></div><div id="plan" style="margin-top:12px"></div></div>`;
+ const eng=()=>{const q=$('#eq').value.toLowerCase();$('#engs').innerHTML=Object.entries(ENGINES).map(([c,l])=>{const x=l.filter(n=>n.toLowerCase().includes(q));return x.length?`<div style="margin:6px 0 3px;color:var(--t3)">${c}</div><div class="row">${x.map(n=>{const nm=n.replace('*',''),a=S.av?S.av.has(nm.toLowerCase()):n.endsWith('*');return`<button class="chip ${a?'':'dis'} ${S.eng===nm?'sel':''}" data-eng="${nm}" ${a?'':'disabled'}>${nm}${a?'':(S.av?' · unavailable':' · planned')}</button>`}).join('')}</div>`:''}).join('')};
+ S.av=null;eng();api('/api/connectors').then(d=>{S.av=new Set((Array.isArray(d)?d:d.items||[]).filter(c=>c.available!==false&&c.status!=='planned').map(c=>String(c.engine||c.name).toLowerCase()));$('#avb').textContent='Verified by backend';$('#avb').className='badge ok';eng()}).catch(()=>{$('#avb').textContent='Backend not connected: availability unverified';eng()});$('#eq').oninput=eng;$('#engs').onclick=e=>{const c=e.target.closest('[data-eng]');if(c){S.eng=c.dataset.eng;eng()}};
+ $('#gen').onclick=async()=>{const body={name:$('#dn').value,description:$('#dd').value,requirements:$('#dr').value,strategy:$('input[name=st]:checked').value,engine:S.eng,environment:$('#de').value};
+  if(!body.requirements.trim())return toast('Describe your application requirements first.','err');
+  try{S.plan=await api('/api/databases/plan',{method:'POST',body:JSON.stringify(body)});$('#plan').innerHTML=`<div class="panel" style="background:var(--p2)"><h3>Proposed architecture</h3>${render(S.plan)}</div>`;$('#mk').disabled=false}catch(e){$('#plan').innerHTML=notConn('/api/databases/plan',e.message)}icons()};
+ $('#mk').onclick=async()=>{try{const r=await api('/api/databases',{method:'POST',body:JSON.stringify({...S.plan,name:$('#dn').value,environment:$('#de').value})});toast(r.approval_required?'Sent for approval'+(r.change_request_id?': '+r.change_request_id:'')+'. Nothing was created yet.':'Backend accepted the request.');go('databases')}catch(e){toast('Create failed: '+e.message,'err')}};icons()}
+function chat(){const p=S.page;
+ $('#body').innerHTML=`<div class="chatwrap"><div class="hist"><button class="pri" id="nc"><i data-lucide="plus"></i>New chat</button><input id="hq" placeholder="Search chats" style="margin-bottom:8px"><div id="hl"></div></div>
+ <div style="display:flex;flex-direction:column;height:100%;min-height:0"><div style="flex:1;overflow:auto" id="mw"><div id="msgs"></div></div>
+ <div class="composer"><div id="att" class="row"></div><textarea id="in" placeholder="Describe what to build or change, e.g. “Add a wishlist feature.”"></textarea><div class="row"><div class="row"><button class="ghost" data-att="file" title="Attach file"><i data-lucide="paperclip"></i></button><button class="ghost" data-att="image" title="Upload image"><i data-lucide="image"></i></button><input type="file" id="fi" multiple hidden><button class="ghost" data-nf title="Voice input"><i data-lucide="mic"></i></button><button class="ghost" data-nf title="Add context"><i data-lucide="plus"></i></button><button class="ghost" data-nf title="Model"><i data-lucide="brain"></i>Model</button></div><button class="pri" id="send" title="Send"><i data-lucide="arrow-up"></i></button></div></div></div></div>`;
+ const drawH=()=>{const q=($('#hq').value||'').toLowerCase();$('#hl').innerHTML=S.hist.filter(h=>h.title.toLowerCase().includes(q)).map((h,i)=>`<button data-h="${i}" title="${esc(h.title)}"><i data-lucide="message-square"></i>${esc(h.title.slice(0,22))}</button>`).join('')||'<div style="color:var(--t3)">No chats yet</div>';icons()};
+ const draw=()=>{$('#msgs').innerHTML=S.msgs.map(m=>`<div class="m ${m.r}"><div class="who">${m.r==='u'?'You':'AI Database'}</div><div class="tx">${esc(m.t)}</div>${m.r==='a'&&!m.err?`<div class="acts"><button class="ghost" data-copy><i data-lucide="copy"></i>Copy</button><button class="ghost" data-nf><i data-lucide="eye"></i>View SQL</button><button class="ghost" data-nf><i data-lucide="git-pull-request"></i>Review changes</button></div>`:''}</div>`).join('')||'<div class="empty" style="margin-top:40px"><b>What are we building?</b>Describe an app, a schema change or a feature. You review the plan before anything runs.</div>';icons()};
+ // Seed demo history on first open
+ if(!S.hist.length){
+   S.hist=DEMO.chatConvos.map(c=>({title:c.title,id:c.id,msgs:(DEMO.chatMessages[c.id]||[]).map(m=>({r:m.role==='user'?'u':'a',t:m.content}))}));
+   if(S.hist[0]?.msgs?.length){S.msgs=S.hist[0].msgs;S.cid=S.hist[0].id}
+ }
+ draw();drawH();drawAtt();
+ api('/api/chat/conversations').then(d=>{
+   const items=(Array.isArray(d)?d:d.items||[]).map(c=>({title:c.title||'Untitled',id:c.id,msgs:S.hist.find(h=>h.id===c.id)?.msgs||[]}));
+   if(items.length)S.hist=items;drawH();
+ }).catch(()=>{});
+
+ $('#hq').oninput=drawH;$('#hl').onclick=async e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=S.hist[b.dataset.h];S.cid=h.id;if(h.id&&!h.msgs.length){try{const d=await api('/api/chat/conversations/'+h.id);h.msgs=(d.messages||[]).map(m=>({r:m.role==='user'?'u':'a',t:m.content}))}catch(x){toast('Could not load chat: '+x.message,'err')}}S.msgs=h.msgs;draw()};
+ $('#nc').onclick=()=>{S.msgs=[];S.cid=null;draw()};
+ const send=async()=>{const t=$('#in').value.trim();if(!t)return;
+  const ids=[];for(const f of S.att){const fd=new FormData();fd.append('file',f);try{const r=await fetch(S.api+'/api/chat/attachments',{method:'POST',body:fd,headers:S.token?{Authorization:'Bearer '+S.token}:{}});if(!r.ok)throw new Error(r.status);ids.push((await r.json()).id);f.state='Uploaded'}catch(e){f.state='Upload failed';drawAtt();return toast('Attachment not uploaded ('+e.message+'). Connect a storage connector, or remove the file.','err')}}
+  S.att=[];drawAtt();$('#in').value='';S.msgs.push({r:'u',t});if(!S.hist.find(h=>h.msgs===S.msgs))S.hist.unshift({title:t,msgs:S.msgs});draw();drawH();
+  try{const d=await api('/api/chat/messages',{method:'POST',body:JSON.stringify({messages:S.msgs.map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})),project_id:$('#proj').value,conversation_id:S.cid,attachments:ids,environment:$('#envsel').value})});S.cid=d.conversation_id||S.cid;S.msgs.push({r:'a',t:d.reply||d.content||JSON.stringify(d)})}
+  catch(e){S.msgs.push({r:'a',err:1,t:'Not connected: POST /api/chat/messages failed ('+e.message+'). Nothing was changed. Check the API URL in Settings.'})}draw();$('#mw').scrollTop=1e9};
+ $('#send').onclick=send;$('#in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}}
+function sql(){const adv=S.page==='query';S.sq=S.sq||{tab:'Editor',res:null,h:[]};
+ const v=S.sq;$('#body').innerHTML=`<div class="row" style="margin-bottom:8px">${[['play','Run','run'],['workflow','Explain','explain'],['align-left','Format','fmt'],['save','Save','save'],['copy','Copy','cp'],['sparkles','AI Explain','ai'],['gauge','AI Optimize','ai'],['wrench','AI Fix','ai']].map(([i,l,a])=>`<button ${a==='run'?'class="pri"':''} data-q="${a}"><i data-lucide="${i}"></i>${l}</button>`).join('')}</div>
+ <div class="tabs" style="margin-bottom:8px">${['Editor','Results','Execution Plan','History'].map(t=>`<button class="tab ${v.tab===t?'on':''}" data-qt="${t}">${t}</button>`).join('')}</div>
+ ${v.tab==='Editor'?`<textarea id="sq" class="ed" spellcheck="false" placeholder="SELECT * FROM customers LIMIT 50;">${esc(v.sql||'')}</textarea><p style="color:var(--t3)">Syntax highlighting and autocomplete need the schema endpoint and are not connected.</p>`:v.tab==='History'?(v.h.length?table(v.h):'<div class="empty"><b>No queries run yet</b>Run a query and it shows up here.</div>'):v.res?`<div class="panel">${v.res.err?notConn('/api/sql/execute',v.res.err):render(v.res.d)}</div>`:'<div class="empty"><b>No results</b>Run a query from the editor.</div>'}`;icons();
+ const ed=$('#sq');if(ed)ed.oninput=()=>v.sql=ed.value}
+async function runSql(mode){const v=S.sq,env=$('#envsel').value;v.sql=$('#sq')?.value??v.sql;if(!v.sql?.trim())return toast('Write a query first.','err');
+ 
+ const t=performance.now();try{v.res={d:await api('/api/sql/'+mode,{method:'POST',body:JSON.stringify({sql:v.sql,environment:env})})}}catch(e){v.res={err:e.message}}
+ v.h.unshift({time:new Date().toLocaleTimeString(),environment:env,ms:Math.round(performance.now()-t),status:v.res.err?'failed':'ok',sql:v.sql.slice(0,80)});v.tab=mode==='explain'?'Execution Plan':'Results';sql()}
+function governance(){const env=S.genv||'Development';
+ $('#body').innerHTML=`<div class="row" style="margin-bottom:10px"><span style="color:var(--t2)">Environment rules for</span><select class="sel" id="ge">${['Development','Staging','Production'].map(e=>`<option ${e===env?'selected':''}>${e}</option>`).join('')}</select><span class="spacer"></span><button class="pri" id="gs"><i data-lucide="save"></i>Save policies</button></div>
+ <div class="panel tw"><table><tr><th>Operation</th><th>Policy</th></tr>${GOV.map((g,i)=>{const cur=S.gov[env+g]||'Ask Before Execute';return`<tr><td>${g}</td><td><div class="seg">${['Auto Execute','Ask Before Execute','Always Block'].map(o=>`<label><input type="radio" name="g${i}" value="${o}" ${o===cur?'checked':''} data-g="${g}"><span>${o}</span></label>`).join('')}</div></td></tr>`}).join('')}</table></div>
+ <p style="color:var(--t3)">Default is Ask Before Execute. Changes are local until saved to the backend. The AI can never approve its own change request.</p>`;
+ $('#ge').onchange=e=>{S.genv=e.target.value;governance()};$$('[data-g][type=radio]').forEach(r=>r.onchange=()=>S.gov[env+r.dataset.g]=r.value);
+ $('#gs').onclick=async()=>{try{await api('/api/governance/policies',{method:'PUT',body:JSON.stringify({environment:env,policies:Object.fromEntries(GOV.map(g=>[g,S.gov[env+g]||'Ask Before Execute']))})});toast('Policies saved for '+env+'.')}catch(e){toast('Not saved: '+e.message,'err')}};icons()}
+function settings(){$('#body').innerHTML=`<div class="panel" style="max-width:560px"><h3>Appearance</h3><div class="seg">${['Dark','Light','System'].map(o=>`<label><input type="radio" name="th" value="${o.toLowerCase()}" ${S.theme===o.toLowerCase()?'checked':''}><span>${o}</span></label>`).join('')}</div></div><div class="panel" style="max-width:560px"><h3>Backend connection</h3><div class="f"><label>API base URL</label><input id="au" value="${esc(S.api)}"></div><div class="f"><label>Access token (kept in this browser only)</label><input id="at" type="password" value="${esc(S.token)}"></div><div class="row"><button class="pri" id="sv"><i data-lucide="plug-zap"></i>Save and test</button></div></div>
+ <div class="panel"><h3>Other settings</h3><div class="row">${['Personal','Workspace','Organization','AI Providers','AI Models','Database Connections','Storage Connections','API Keys','Secrets','Notifications','Approval Preferences','Export & Data Ownership'].map(x=>`<button data-nf>${x}</button>`).join('')}</div></div>`;
+ $$('[name=th]').forEach(r=>r.onchange=()=>setTheme(r.value));$('#sv').onclick=()=>{S.api=$('#au').value.replace(/\/$/,'');S.token=$('#at').value;try{localStorage.setItem('aidb_api',S.api);localStorage.setItem('aidb_tok',S.token)}catch{}ping(true)};icons()}
+async function ping(v){const c=$('#conn');if(!navigator.onLine){c.innerHTML='<span class="dot bad"></span><span>Offline</span>';return}c.innerHTML='<span class="dot"></span><span>Connecting…</span>';try{await api('/health');c.innerHTML='<span class="dot ok"></span><span>Connected</span>';v&&toast('Connected to '+S.api)}catch(e){c.innerHTML='<span class="dot bad"></span><span>Backend not connected</span>';v&&toast('Could not reach '+S.api,'err')}}
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-go]');if(!t)return;
+ if(t.dataset.go){go(t.dataset.go);if('newdb'in t.dataset)setTimeout(createDb)}
+ else if(t.dataset.tab){S.tab[S.page]=t.dataset.tab;go(S.page)}
+ else if(t.dataset.g!==undefined&&t.classList.contains('gh'))t.parentElement.classList.toggle('closed');
+ else if(t.dataset.act==='retry')body();
+ else if(t.dataset.pa){$('#pal').classList.remove('open');({theme:()=>$('#themebtn').click(),side:()=>$('#min').click(),ctx:()=>$('#ctxbtn').click(),newdb:()=>{go('databases');createDb()}})[t.dataset.pa]()}
+ else if(t.dataset.att){const f=$('#fi');f.accept=t.dataset.att==='image'?'image/*':'.pdf,.docx,.txt,.csv,.json,.zip,.sql,.py,.js,.ts,.md';f.onchange=()=>{S.att.push(...f.files);f.value='';drawAtt()};f.click()}
+ else if(t.dataset.rm!==undefined){S.att.splice(+t.dataset.rm,1);drawAtt()}
+ else if('nf'in t.dataset)toast('This control needs a backend endpoint that is not connected yet.','err');
+ else if(t.dataset.qt){S.sq.tab=t.dataset.qt;sql()}
+ else if(t.dataset.q){const a=t.dataset.q;if(a==='run')runSql('execute');else if(a==='explain')runSql('explain');else if(a==='cp'){navigator.clipboard?.writeText($('#sq')?.value||'');toast('Copied.')}else if(a==='fmt'){const s=$('#sq');if(s)s.value=s.value.replace(/\s+(FROM|WHERE|GROUP BY|ORDER BY|LIMIT|JOIN)\b/gi,'\n$1')}else toast('Needs a backend endpoint that is not connected yet.','err')}
+ else if('copy'in t.dataset){navigator.clipboard?.writeText(t.closest('.m').querySelector('.tx').textContent);toast('Copied.')}});
+$('#min').onclick=()=>{$('#side').classList.toggle('mini');try{localStorage.setItem('aidb_mini',$('#side').classList.contains('mini')?'1':'0')}catch{}};$('#menu').onclick=()=>$('#side').classList.toggle('show');$('#ctxbtn').onclick=()=>{$('#ctx').classList.toggle('hide');try{localStorage.setItem('aidb_ctx',$('#ctx').classList.contains('hide')?'0':'1')}catch{}};
+$('#envsel').onchange=()=>{toast('Environment: '+$('#envsel').value);ctx();body()};$('#proj').onchange=ctx;$('#ws').onchange=()=>fillSel('#proj','/api/projects?workspace_id='+$('#ws').value,'No projects').then(ctx);
+const pal=()=>{$('#pal').classList.add('open');$('#palq').value='';palr();$('#palq').focus()},palr=()=>{const q=$('#palq').value.toLowerCase();const A=[['theme','sun-moon','Switch theme'],['side','panel-left','Toggle sidebar'],['ctx','panel-right','Toggle context panel'],['newdb','database','Create database']];
+$('#palr').innerHTML=A.filter(a=>a[2].toLowerCase().includes(q)).map(a=>`<button class="nv" data-pa="${a[0]}"><i data-lucide="${a[1]}"></i>${a[2]}</button>`).join('')+NAV.flatMap(g=>g[1]).filter(i=>i[2].toLowerCase().includes(q)).map(i=>`<button class="nv" data-go="${i[0]}"><i data-lucide="${i[1]}"></i>${i[2]}</button>`).join('')+'<div id="sr"></div>';icons();clearTimeout(S.st);
+if(q.length>1)S.st=setTimeout(async()=>{try{const d=await api('/api/search?q='+encodeURIComponent(q));const a=(Array.isArray(d)?d:d.items||[]).slice(0,8);$('#sr').innerHTML=a.map(x=>`<div style="padding:4px 8px"><span class="badge">${esc(x.type||'result')}</span> ${esc(x.name||x.title||'')}</div>`).join('')}catch{$('#sr').innerHTML='<div style="color:var(--t3);padding:6px 8px">Backend search not connected</div>'}},250)};
+$('#search').onclick=pal;$('#palq').oninput=palr;$('#palq').onkeydown=e=>{if(e.key==='Enter')$('#palr button')?.click();if(e.key==='ArrowDown')$('#palr button')?.focus()};$('#palr').onkeydown=e=>{const b=$$('#palr button'),i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();b[Math.min(i+1,b.length-1)]?.focus()}if(e.key==='ArrowUp'){e.preventDefault();i>0?b[i-1].focus():$('#palq').focus()}};$('#pal').onclick=e=>{if(e.target.id==='pal'||e.target.closest('[data-go]'))$('#pal').classList.remove('open')};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();pal()}if(e.key==='Escape')$('#pal').classList.remove('open');if((e.ctrlKey||e.metaKey)&&e.key==='b'){e.preventDefault();$('#min').click()}if((e.ctrlKey||e.metaKey)&&e.key==='.'){e.preventDefault();$('#ctxbtn').click()}});
+const mq=matchMedia('(prefers-color-scheme: light)');
+function applyTheme(){const t=S.theme,eff=t==='system'?(mq.matches?'light':'dark'):t;document.documentElement.dataset.theme=eff;const b=$('#themebtn');b.title='Theme: '+t+' (click to change)';b.innerHTML='<i data-lucide="'+(t==='system'?'monitor':eff==='light'?'sun':'moon')+'"></i>';icons()}
+function setTheme(t){S.theme=t;try{localStorage.setItem('aidb_theme',t)}catch{}applyTheme();toast('Theme: '+t)}
+mq.onchange=()=>S.theme==='system'&&applyTheme();
+$('#themebtn').onclick=()=>setTheme({dark:'light',light:'system',system:'dark'}[S.theme]);
+S.theme=localStorage.getItem('aidb_theme')||'dark';S.att=[];
+function drawAtt(){const a=$('#att');if(!a)return;a.innerHTML=S.att.map((f,i)=>`<span class="badge row"><i data-lucide="${f.type.startsWith('image/')?'image':'file'}"></i>${esc(f.name)} · ${Math.max(1,Math.round(f.size/1024))} KB · ${f.state||'Not uploaded yet'}<button class="ghost" data-rm="${i}" title="Remove"><i data-lucide="x"></i></button></span>`).join('');icons()}
+async function fillSel(id,path,empty){const s=$(id);try{const d=await api(path),a=Array.isArray(d)?d:d.items||[];s.disabled=false;s.innerHTML=a.length?a.map(x=>`<option value="${esc(x.id??x.name)}">${esc(x.name)}</option>`).join(''):`<option value="">${empty}</option>`}catch(e){s.innerHTML=`<option value="">${empty} (not connected)</option>`;s.disabled=true}}
+async function loadSel(){await fillSel('#ws','/api/workspaces','No workspaces');await fillSel('#proj','/api/projects?workspace_id='+$('#ws').value,'No projects');ctx()}
+async function ctx(){const c=$('#ctx'),pj=$('#proj'),id=pj.value,env=$('#envsel').value;
+ c.innerHTML=`<div id="rz" title="Drag to resize"></div><div class="panel"><h3>Context</h3>Project: ${esc(id?pj.selectedOptions[0].text:'none selected')}<br>Environment: <span class="env ${env}">${env}</span></div><div class="panel"><h3>Project Brain</h3><div id="pb" style="color:var(--t2)">${id?'Loading…':'Select a project to see its brain.'}</div></div><div class="panel"><h3>Impact analysis</h3><div id="ia" style="color:var(--t2)">${id?'Loading…':'Appears when a change is proposed.'}</div></div>`;
+ const rz=$('#rz');rz.onpointerdown=e=>{rz.setPointerCapture(e.pointerId);rz.onpointermove=m=>{const w=Math.min(520,Math.max(200,innerWidth-m.clientX));c.style.width=w+'px';try{localStorage.setItem('aidb_ctxw',w)}catch{}};rz.onpointerup=()=>rz.onpointermove=null};icons();
+ if(!id)return;for(const [el,path] of [['#pb',`/api/projects/${id}/brain`],['#ia',`/api/projects/${id}/impact`]]){try{$(el).innerHTML=render(await api(path))}catch(e){$(el).innerHTML=`<span class="pill"><span class="dot bad"></span>Not connected</span><br><code>${esc(path)}</code>`}}}
+async function changes(){const t=S.tab.changes;if(t==='Policies')return generic();const path='/api/changes?status='+t.toLowerCase();$('#body').innerHTML='<div class="empty">Loading…</div>';
+ try{const d=await api(path),a=Array.isArray(d)?d:d.items||[];$('#body').innerHTML=a.length?`<div class="panel tw"><table><tr><th>Request</th><th>Description</th><th>Requested by</th><th>Affected</th><th>Approvals</th><th>Sandbox</th><th>Status</th></tr>${a.map(c=>`<tr><td class="mono">${esc(c.id)}</td><td>${esc(c.description||c.title||'')}</td><td>${esc(c.requested_by||'')}</td><td>${esc((c.affected||[]).join?.(', ')||'')}</td><td>${esc(c.approvals??'')}${c.required?' / '+esc(c.required):''}</td><td>${esc(c.sandbox||'—')}</td><td><span class="badge">${esc(c.status||'')}</span></td></tr>`).join('')}</table></div>`:`<div class="empty"><b>No ${t.toLowerCase()} change requests</b>When the AI proposes a change that needs review, it appears here with its diffs and sandbox results.</div>`}catch(e){$('#body').innerHTML=notConn(path,e.message)}icons()}
+if(localStorage.getItem('aidb_mini')==='1')$('#side').classList.add('mini');
+if(localStorage.getItem('aidb_ctx')==='0')$('#ctx').classList.add('hide');
+$('#ctx').style.width=(localStorage.getItem('aidb_ctxw')||260)+'px';
+addEventListener('online',()=>ping());addEventListener('offline',()=>ping());
+buildNav();applyTheme();go('dashboard');loadSel();ping();
+</script></body></html>
